@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kotak Aspirasi Siswa</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #aspirasi-list {
+            margin-top: 20px;
+            display: none;  /* Sembunyikan dulu, muncul setelah password */
+        }
+        .password-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .aspirasi-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+        }
+    </style>
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",  // Ganti dengan API Key dari Firebase Console
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",  // Ganti dengan Project ID Anda
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        window.db = db;
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Kotak Aspirasi Siswa</h1>
+        <p>Salurkan aspirasi Anda di sini!</p>
+
+        <!-- Form Aspirasi (Terbuka untuk semua siswa) -->
+        <h2>Kirim Aspirasi</h2>
+        <form id="aspirasi-form">
+            <label for="nama">Nama:</label>
+            <input type="text" id="nama" required>
+
+            <label for="kelas">Kelas:</label>
+            <input type="text" id="kelas" required>
+
+            <label for="aspirasi">Isi Aspirasi:</label>
+            <textarea id="aspirasi" rows="5" required></textarea>
+
+            <button type="submit">Kirim Aspirasi</button>
+        </form>
+
+        <!-- Bagian Password untuk Lihat Kumpulan Aspirasi -->
+        <div class="password-section">
+            <h3>Lihat Kumpulan Aspirasi (Hanya Admin)</h3>
+            <input type="password" id="admin-password" placeholder="Masukkan Password Admin">
+            <button onclick="showAspirasi()">Tampilkan</button>
+        </div>
+
+        <!-- Daftar Aspirasi (Muncul setelah password benar) -->
+        <div id="aspirasi-list">
+            <h3>Kumpulan Aspirasi Siswa</h3>
+            <!-- Aspirasi akan ditampilkan di sini -->
+        </div>
+    </div>
+
+    <script>
+        const adminPassword = "admin123";  // Ganti dengan password kuat Anda (misalnya, "RahasiaSekolah2023!")
+
+        // Fungsi Kirim Aspirasi
+        document.getElementById('aspirasi-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const nama = document.getElementById('nama').value;
+            const kelas = document.getElementById('kelas').value;
+            const aspirasi = document.getElementById('aspirasi').value;
+
+            try {
+                await addDoc(collection(window.db, "aspirasi"), {
+                    nama,
+                    kelas,
+                    aspirasi,
+                    tanggal: new Date().toLocaleString()
+                });
+                alert("Aspirasi berhasil dikirim!");
+                document.getElementById('aspirasi-form').reset();
+            } catch (error) {
+                console.error("Error:", error);
+                alert("Gagal mengirim aspirasi. Coba lagi.");
+            }
+        });
+
+        // Fungsi Tampilkan Aspirasi (Setelah Password)
+        async function showAspirasi() {
+            const password = document.getElementById('admin-password').value;
+            if (password === adminPassword) {
+                document.getElementById('aspirasi-list').style.display = 'block';
+                const querySnapshot = await getDocs(collection(window.db, "aspirasi"));
+                const listDiv = document.getElementById('aspirasi-list');
+                listDiv.innerHTML = '<h3>Kumpulan Aspirasi Siswa</h3>';
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const div = document.createElement('div');
+                    div.className = 'aspirasi-item';
+                    div.innerHTML = `<strong>${data.nama} (${data.kelas})</strong> - ${data.tanggal}<br>${data.aspirasi}`;
+                    listDiv.appendChild(div);
+                });
+            } else {
+                alert("Password salah!");
+            }
+        }
+    </script>
+</body>
+</html>
